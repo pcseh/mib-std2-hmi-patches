@@ -1,6 +1,5 @@
 package hmi.battery;
 
-import hmi.patches.log.PatchLogger;
 import de.vw.mib.view.internal.*;
 import de.vw.mib.widgets.*;
 import de.vw.mib.widgets.models.*;
@@ -55,9 +54,9 @@ public final class BatteryUI implements Runnable {
             sessions.put(h, s);
             for (int i = 0; i < s.slots.size(); i++)
                 ((Slot) s.slots.elementAt(i)).install();
-            PatchLogger.PARAMETERS.info("GAUGES INSTALLED " + s.gauges.length + " items per tube; view=" + h.getName());
+            GaugeLog.info("GAUGES INSTALLED " + s.gauges.length + " items per tube; view=" + h.getName());
         } catch (Throwable e) {
-            PatchLogger.PARAMETERS.error("GAUGES INSTALL_FAILED view=" + h.getName() + " " + e);
+            GaugeLog.error("GAUGES INSTALL_FAILED view=" + h.getName() + " " + e);
             s.rollback();
             sessions.remove(h);
         }
@@ -145,9 +144,9 @@ public final class BatteryUI implements Runnable {
             s.timer = ServiceManager.timerManager.createTimer(
                 "HMI Battery UI", 250, true, s, ServiceManager.eventDispatcher);
             s.timer.start();
-            PatchLogger.PARAMETERS.info("GAUGES ACTIVE UI timer");
+            GaugeLog.info("GAUGES ACTIVE UI timer");
         } catch (Throwable e) {
-            PatchLogger.PARAMETERS.error("GAUGES ACTIVATE_FAILED " + e);
+            GaugeLog.error("GAUGES ACTIVATE_FAILED " + e);
             s.stop();
         }
     }
@@ -183,9 +182,9 @@ public final class BatteryUI implements Runnable {
             try {
                 ((Slot) s.slots.elementAt(i)).dispose(true);
             } catch (Throwable e) {
-                PatchLogger.PARAMETERS.error("GAUGES DISPOSE_FAILED " + e);
+                GaugeLog.error("GAUGES DISPOSE_FAILED " + e);
             }
-        PatchLogger.PARAMETERS.info("GAUGES DISPOSED");
+        GaugeLog.info("GAUGES DISPOSED");
     }
 
     private void stop() {
@@ -204,7 +203,7 @@ public final class BatteryUI implements Runnable {
             try {
                 ((Slot) slots.elementAt(i)).dispose(false);
             } catch (Throwable e) {
-                PatchLogger.PARAMETERS.error("GAUGES ROLLBACK_FAILED " + e);
+                GaugeLog.error("GAUGES ROLLBACK_FAILED " + e);
             }
     }
 
@@ -218,7 +217,7 @@ public final class BatteryUI implements Runnable {
                 ((Slot) slots.elementAt(i)).refresh(now);
             saveChoices(false);
         } catch (Throwable e) {
-            PatchLogger.PARAMETERS.error("GAUGES UPDATE_FAILED view=" + owner.getName() + " " + e);
+            GaugeLog.error("GAUGES UPDATE_FAILED view=" + owner.getName() + " " + e);
             stop();
         }
     }
@@ -237,7 +236,7 @@ public final class BatteryUI implements Runnable {
             }
         } catch (FileNotFoundException absent) {
         } catch (Exception e) {
-            PatchLogger.PARAMETERS.warn("GAUGES CHOICES_READ_FAILED " + e);
+            GaugeLog.warn("GAUGES CHOICES_READ_FAILED " + e);
         }
     }
 
@@ -276,7 +275,7 @@ public final class BatteryUI implements Runnable {
             hmi.diag.Probe.debugEvent("GAUGES CHOICES_SAVED");
         } catch (Exception e) {
             choicesSaveAt = System.currentTimeMillis() + 5000;
-            PatchLogger.PARAMETERS.warn("GAUGES CHOICES_SAVE_FAILED " + e);
+            GaugeLog.warn("GAUGES CHOICES_SAVE_FAILED " + e);
         }
     }
 
@@ -290,11 +289,11 @@ public final class BatteryUI implements Runnable {
             signalState[spec.index] = state;
             String signal = "GAUGES " + owner.getName() + " " + spec.name;
             if (state == 1)
-                PatchLogger.PARAMETERS.info(signal + " DATA_AVAILABLE");
+                GaugeLog.info(signal + " DATA_AVAILABLE");
             else if (previous == 1)
-                PatchLogger.PARAMETERS.warn(signal + " DATA_LOST");
+                GaugeLog.warn(signal + " DATA_LOST");
             else
-                PatchLogger.PARAMETERS.info(signal + " WAITING_FOR_DATA");
+                GaugeLog.info(signal + " WAITING_FOR_DATA");
         }
     }
     private final class Slot implements WidgetCloneFactory, ListItemTransfer, OutEventListener {
@@ -408,7 +407,7 @@ public final class BatteryUI implements Runnable {
             }
             if (angles == null) {
                 if (!fallbackScaleReported) {
-                    PatchLogger.PARAMETERS.warn("GAUGES " + owner.getName() + " using fallback scale angles");
+                    GaugeLog.warn("GAUGES " + owner.getName() + " using fallback scale angles");
                     fallbackScaleReported = true;
                 }
                 angles = new int[] {225, 135};
@@ -540,7 +539,7 @@ public final class BatteryUI implements Runnable {
             flow.getController().setOutEventMapping("selectionChanged", -1);
             flow.getController().addOutEventListener(this);
             listening = true;
-            PatchLogger.PARAMETERS.info("GAUGES TUBE " + flow.get_name() + " itemCount=" + flow.get_itemCount());
+            GaugeLog.info("GAUGES TUBE " + flow.get_name() + " itemCount=" + flow.get_itemCount());
         }
 
         void restoreChoice(long now) {
@@ -565,7 +564,7 @@ public final class BatteryUI implements Runnable {
                 }
             }
             if (now >= restoreUntil) {
-                PatchLogger.PARAMETERS.warn("GAUGES CHOICE_UNAVAILABLE " + choiceKey() + " " + pendingChoice);
+                GaugeLog.warn("GAUGES CHOICE_UNAVAILABLE " + choiceKey() + " " + pendingChoice);
                 pendingChoice = null;
             }
         }
@@ -628,7 +627,7 @@ public final class BatteryUI implements Runnable {
             if (!sport)
                 offroadChoice = m.get_name();
             if (rememberChoice(choiceKey(), m.get_name()))
-                PatchLogger.PARAMETERS.info("GAUGES SELECT " + flow.get_name() + " " + m.get_name());
+                GaugeLog.info("GAUGES SELECT " + flow.get_name() + " " + m.get_name());
         }
 
         public void outListItemEventFired(String n, int a, int b, int c, int d, String s, long id) {

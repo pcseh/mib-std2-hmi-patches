@@ -10,6 +10,7 @@ import de.vw.mib.graphics.image.ImageFormat;
 import de.vw.mib.view.internal.CloneData;
 import de.vw.mib.widgets.AbstractWidget;
 import de.vw.mib.widgets.ListItem;
+import de.vw.mib.widgets.models.ContainerModel;
 import de.vw.mib.widgets.models.StaticImageModel;
 import de.vw.mib.widgets.models.ViewModel;
 import de.vw.mib.widgets.models.WidgetModel;
@@ -98,27 +99,34 @@ final class GaugeIcon extends AbstractWidget {
     }
 
     static void update(ListItem list, String name) {
-        WidgetModel[] children = list.getChildren();
-        for (int i = 0; i < children.length; i++) {
-            if (children[i] instanceof GaugeIcon) {
-                GaugeIcon widget = (GaugeIcon) children[i];
-                if (!name.equals(widget.icon)) {
-                    try {
-                        BufferImage loaded = load(name);
-                        widget.image = loaded;
-                        widget.icon = name;
-                        widget.repaint();
-                    } catch (IOException e) {
-                        report("UPDATE_FAILED", name, e);
-                    } catch (RuntimeException e) {
-                        report("UPDATE_FAILED", name, e);
-                    } catch (LinkageError e) {
-                        report("UPDATE_FAILED", name, e);
-                    }
-                }
-                return;
+        GaugeIcon widget = find(list);
+        if (widget == null || name.equals(widget.icon)) return;
+        try {
+            BufferImage loaded = load(name);
+            widget.image = loaded;
+            widget.icon = name;
+            widget.repaint();
+        } catch (IOException e) {
+            report("UPDATE_FAILED", name, e);
+        } catch (RuntimeException e) {
+            report("UPDATE_FAILED", name, e);
+        } catch (LinkageError e) {
+            report("UPDATE_FAILED", name, e);
+        }
+    }
+
+    // On Sport the icon lives in the gauge container next to the value (SportStyle), elsewhere
+    // directly on the list item.
+    static GaugeIcon find(ContainerModel container) {
+        WidgetModel[] children = container.getChildren();
+        for (int i = 0; children != null && i < children.length; i++) {
+            if (children[i] instanceof GaugeIcon) return (GaugeIcon) children[i];
+            if (children[i] instanceof ContainerModel) {
+                GaugeIcon nested = find((ContainerModel) children[i]);
+                if (nested != null) return nested;
             }
         }
+        return null;
     }
 
     private static synchronized BufferImage load(String name) throws IOException {
