@@ -163,6 +163,6 @@ final class GaugeDecoration {
     }
 
     static void log(String message) {
-        PatchLogger.PARAMETERS.info(message);
+        GaugeLog.info(message);
     }
 }

@@ -92,13 +92,24 @@ public final class PatchGaugeLayout implements Opcodes {
                 AbstractInsnNode owner = prev(data);
                 require(isLocal(data, ALOAD, 3) && isLocal(owner, ALOAD, 0), "Unexpected make epilogue");
                 LabelNode sport = new LabelNode();
+                LabelNode done = new LabelNode();
                 InsnList patch = skipSport(sport);
                 patch.add(new VarInsnNode(ALOAD, 3));
                 patch.add(new VarInsnNode(ALOAD, 1));
                 patch.add(new VarInsnNode(ILOAD, 2));
                 patch.add(new MethodInsnNode(INVOKESTATIC, DECOR, "attachUnit",
                         "(" + DATA + "L" + GAUGE + ";Z)V", false));
+                patch.add(new JumpInsnNode(GOTO, done));
                 patch.add(sport);
+                // Sport: copy the stock temperature entry's value box, font and icon position.
+                patch.add(new VarInsnNode(ALOAD, 0));
+                patch.add(new FieldInsnNode(GETFIELD, SLOT, "originalChildren",
+                        "[Lde/vw/mib/widgets/models/WidgetModel;"));
+                patch.add(new VarInsnNode(ALOAD, 3));
+                patch.add(new VarInsnNode(ALOAD, 1));
+                patch.add(new MethodInsnNode(INVOKESTATIC, "hmi/battery/SportStyle", "apply",
+                        "([Lde/vw/mib/widgets/models/WidgetModel;" + DATA + "L" + GAUGE + ";)V", false));
+                patch.add(done);
                 method.instructions.insertBefore(owner, patch);
                 changed++;
             }
